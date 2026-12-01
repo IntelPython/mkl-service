@@ -5,7 +5,7 @@ CI/CD workflows, automation, security scanning, and package distribution.
 ## Workflows
 The conda workflows build and test the Python versions in the `python:` list of their recipe's `conda_build_config.yaml`; `intel-ci.yml` takes its wheels' versions from the Python classifiers in `pyproject.toml`, and the other build/test workflows list theirs in the workflow file.
 
-- **conda-package-cf.yml** — build/test using only conda-forge channel (Linux/Windows/macOS), set up like `conda-forge/mkl-service-feedstock`: Windows uses `windows-2022` (Visual Studio 2022)
+- **conda-package-cf.yml** — build/test using only conda-forge channel (Linux/Windows/macOS), set up like [conda-forge/mkl-service-feedstock](https://github.com/conda-forge/mkl-service-feedstock): Windows uses `windows-2022` (Visual Studio 2022)
 - **build-with-clang.yml** — Linux Clang compiler compatibility validation
 - **build-with-standard-clang.yml** — standard Clang compiler compatibility validation
 - **build_pip.yml** — validates editable build
@@ -29,7 +29,7 @@ The conda workflows build and test the Python versions in the `python:` list of 
 - Artifact naming: `$PACKAGE_NAME $OS Python $VERSION`, where `$VERSION` is `python_tag`: the Python version, with a `t` suffix for free-threaded builds (`3.12`, `3.14`, `3.14t`)
 - Channels: `conda-forge`
 - Build jobs run `conda build --no-test`; test jobs run `conda build --test` on the built package on a fresh runner, so CI runs the test section of the recipe, as the feedstock does
-- `conda-package-cf.yml` and `conda-recipe/` follow `conda-forge/mkl-service-feedstock`. The feedstock's pins are kept only in `conda-recipe/conda_build_config.yaml` (compiler versions, `mkl_devel`, and Python versions in its `python:` list): when the feedstock is re-rendered with new pins, update them there, and don't restate the numbers in the `AGENTS.md` files
+- `conda-package-cf.yml` and `conda-recipe/` follow [conda-forge/mkl-service-feedstock](https://github.com/conda-forge/mkl-service-feedstock). The feedstock's pins are kept only in `conda-recipe/conda_build_config.yaml` (compiler versions, `mkl_devel`, and Python versions in its `python:` list): when the feedstock is re-rendered with new pins, update them there, and don't restate the numbers in the `AGENTS.md` files
 
 ## Security
 - OpenSSF Scorecard runs automatically
@@ -43,4 +43,4 @@ The conda workflows build and test the Python versions in the `python:` list of 
 
 ## Notes
 - Workflow/job renames are breaking for downstream tooling
-- Conda jobs do not cache the conda package directory: the channel downloads were faster than restoring the ~1 GB `actions/cache` entries, which were also evicted before the next run
+- Conda jobs do not cache the conda package directory: the channel downloads were faster than restoring the ~1 GB [actions/cache](https://github.com/actions/cache) entries, which were also evicted before the next run
