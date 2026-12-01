@@ -61,6 +61,7 @@ python -m pip install --no-deps --no-build-isolation .
   - `pre-commit.yml` — code quality checks
   - `openssf-scorecard.yml` — security scanning
   - `coverity.yml` — weekly Coverity Scan static analysis
+  - `agent-guidance.yml` — checks the claims of every `AGENTS.md` against the tree with dokimi (manifest `.github/dokimi/repo.yaml`); the `repo scan` report goes to the job summary and does not fail the job
 
 ## Distribution
 - **Conda:** `conda-forge` and `https://software.repos.intel.com/python/conda`

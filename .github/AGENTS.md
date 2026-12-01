@@ -13,6 +13,7 @@ The conda workflows build and test the Python versions in the `python:` list of 
 - **openssf-scorecard.yml** — security posture scanning
 - **intel-ci.yml** — Intel CI: builds and tests the conda packages of `conda-recipe` and the wheels, for the platforms and Python versions the recipe and `pyproject.toml` declare (`ci/matrix.py`); see `ci/README.md`
 - **coverity.yml** — weekly Coverity Scan static analysis of the C/Cython extensions (scan.coverity.com)
+- **agent-guidance.yml** — checks the commands and paths named in every `AGENTS.md` against the tree with dokimi's reusable `repo-eval.yml` workflow (manifest `dokimi/repo.yaml`), with no model and no secrets; `repo validate` fails the job only on a broken manifest, and the `repo scan` report goes to the job summary without failing it
 
 ## Actions
 - **actions/conda-python-matrix/** — composite action that reads the `python:` list of a recipe's `conda_build_config.yaml` and outputs the build/test matrix. `action.yml` and `conda_python_matrix.py` (standard library only) refer to nothing outside the directory, so it can move unchanged to a shared repository together with `conda-build-test.yml`. The `variants` job references it as `./.github/actions/conda-python-matrix`, which resolves against the caller's checkout; after the move that line must become `$/.github/actions/conda-python-matrix`, which resolves against the repository of the workflow file itself. It is not `$/` already because actionlint 1.7.12, used by pre-commit, rejects that syntax (rhysd/actionlint#711). Run it locally with `python .github/actions/conda-python-matrix/conda_python_matrix.py conda-recipe/conda_build_config.yaml`
@@ -34,7 +35,7 @@ The conda workflows build and test the Python versions in the `python:` list of 
 - OpenSSF Scorecard runs automatically
 - Coverity Scan runs weekly via `coverity.yml` (project `IntelPython/mkl-service` on scan.coverity.com; needs the `COVERITY_SCAN_TOKEN`/`COVERITY_SCAN_EMAIL` secrets)
 - CODEOWNERS enforces review policy
-- Dependabot monitors dependencies (`.github/dependabot.yml`)
+- Dependabot monitors dependencies (`.github/dependabot.yml`). It skips dokimi: bump the `uses:` SHA and `dokimi-ref` in `workflows/agent-guidance.yml` together by hand
 
 ## Platform specifics
 - **Linux:** RTLD_GLOBAL handling for MKL library loading
