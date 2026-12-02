@@ -1,0 +1,31 @@
+# Names the AGENTS.md files use that live outside this repository. dokimi's repo scan
+# lists each one it cannot find as unresolved_ignored, with the reason, and never fails on it.
+[[ignore]]
+kind = "identifier"
+pattern = "mkl_umath"
+reason = "sibling package, IntelPython/mkl_umath"
+
+[[ignore]]
+kind = "identifier"
+pattern = "mkl_random"
+reason = "sibling package, IntelPython/mkl_random"
+
+[[ignore]]
+kind = "identifier"
+pattern = "PyBUF_*"
+reason = "CPython buffer request flags"
+
+[[ignore]]
+kind = "identifier"
+pattern = "PyArray_Resize"
+reason = "NumPy C API"
+
+[[ignore]]
+kind = "identifier"
+pattern = "array_tobytes"
+reason = "NumPy internal C function, named from an ASan report"
+
+[[ignore]]
+kind = "identifier"
+pattern = "ImportError"
+reason = "Python builtin exception"
