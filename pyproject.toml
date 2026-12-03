@@ -26,7 +26,7 @@
 [build-system]
 build-backend = "mesonpy"
 requires = [
-  "meson-python>=0.13.0",
+  "meson-python>=0.18.0",
   "ninja",
   "Cython>=3.1.0",
   "mkl-devel",
@@ -60,6 +60,7 @@ description = "Python hooks for Intel® oneAPI Math Kernel Library (oneMKL) runt
 dynamic = ["version"]
 keywords = ["MKL"]
 license = "BSD-3-Clause"
+license-files = ["LICENSE.txt"]
 name = "mkl-service"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10,<3.16"
