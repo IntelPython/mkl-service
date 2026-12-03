@@ -53,7 +53,7 @@ python -m pip install --no-deps --no-build-isolation .
 - **Python 3.14 ABI selection:** conda jobs must request an explicit ABI, `3.14.* *_cp314` (GIL) or `3.14.* *_cp314t` (free-threaded). Once the recipes stopped constraining `python-gil`, a bare `--python 3.14` was observed to resolve to the free-threaded build, so it must not be relied on.
 - **Python 3.15 ABI selection:** same as 3.14; conda jobs request `3.15.* *_cp315` (GIL) or `3.15.* *_cp315t` (free-threaded) explicitly.
 - **Workflows:** `.github/workflows/`
-  - `conda-package-cf.yml` — conda build/test using only conda-forge channel, set up like `conda-forge/mkl-service-feedstock`
+  - `conda-package-cf.yml` — conda build/test using only conda-forge channel, set up like [conda-forge/mkl-service-feedstock](https://github.com/conda-forge/mkl-service-feedstock)
   - `intel-ci.yml` — Intel CI: builds and tests the conda packages and the wheels; see `ci/README.md`
   - `build-with-clang.yml` — Linux Clang compatibility
   - `build-with-standard-clang.yml` — standard Clang compiler compatibility validation
@@ -61,6 +61,7 @@ python -m pip install --no-deps --no-build-isolation .
   - `pre-commit.yml` — code quality checks
   - `openssf-scorecard.yml` — security scanning
   - `coverity.yml` — weekly Coverity Scan static analysis
+  - `agent-guidance.yml` — checks the claims of every `AGENTS.md` against the tree with dokimi (manifest `.github/dokimi/repo.yaml`); the `repo scan` report goes to the job summary and does not fail the job
 
 ## Distribution
 - **Conda:** `conda-forge` and `https://software.repos.intel.com/python/conda`
