@@ -35,7 +35,7 @@ The conda workflows build and test the Python versions in the `python:` list of 
 - OpenSSF Scorecard runs automatically
 - Coverity Scan runs weekly via `coverity.yml` (project `IntelPython/mkl-service` on scan.coverity.com; needs the `COVERITY_SCAN_TOKEN`/`COVERITY_SCAN_EMAIL` secrets)
 - CODEOWNERS enforces review policy
-- Dependabot monitors dependencies (`.github/dependabot.yml`). It skips dokimi: bump the `uses:` SHA and `dokimi-ref` in `workflows/agent-guidance.yml` together by hand
+- Dependabot monitors dependencies (`.github/dependabot.yml`). It skips dokimi: bump the `uses:` SHA in `workflows/agent-guidance.yml` by hand
 
 ## Platform specifics
 - **Linux:** RTLD_GLOBAL handling for MKL library loading
