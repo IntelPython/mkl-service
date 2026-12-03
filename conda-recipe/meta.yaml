@@ -17,7 +17,7 @@ requirements:
       - {{ compiler('c') }}
       - {{ stdlib('c') }}
     host:
-      - meson-python >=0.13.0
+      - meson-python >=0.18.0
       - cmake
       - ninja
       - python
