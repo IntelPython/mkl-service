@@ -1,10 +1,10 @@
 name: Check agent guidance (dokimi)
 
 # Checks the commands, paths and targets named in the agent instruction files that
-# .github/dokimi/repo.yaml matches (every AGENTS.md and .github/copilot-instructions.md today)
-# against the tree, with no model and no secrets. `repo validate` fails the job on a broken
-# manifest, and `repo scan` fails it on a failed claim; the scan report, unresolved claims
-# included, goes to the job summary.
+# .github/dokimi/repo.yaml matches (every AGENTS.md and .github/copilot-instructions.md today),
+# and in the docs it lists to scan as well, against the tree, with no model and no secrets.
+# `repo validate` fails the job on a broken manifest, and `repo scan` fails it on a failed
+# claim; the scan report, unresolved claims included, goes to the job summary.
 
 on:
   push:
