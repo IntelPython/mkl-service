@@ -30,6 +30,6 @@ jobs:
     uses: intel/dokimi/.github/workflows/repo-eval.yml@c2064213d448e6ffaa2bf78bf053b0633475674d # main, 2026-12-07
     with:
       manifest: .github/dokimi/repo.yaml
-      # A failed claim (a path or command the tree does not have) fails the job; an
+      # A failed claim (a path, command or backticked name the tree does not have) fails the job; an
       # unresolved claim is only reported
       scan-fail-on: fail

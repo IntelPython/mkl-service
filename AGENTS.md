@@ -61,7 +61,7 @@ python -m pip install --no-deps --no-build-isolation .
   - `pre-commit.yml` — code quality checks
   - `openssf-scorecard.yml` — security scanning
   - `coverity.yml` — weekly Coverity Scan static analysis
-  - `agent-guidance.yml` — checks the claims of every `AGENTS.md` and of `.github/copilot-instructions.md` against the tree with dokimi (manifest `.github/dokimi/repo.yaml`); a failed claim fails the job, an unresolved one goes only to the job summary
+  - `agent-guidance.yml` — checks the claims of every `AGENTS.md` and of `.github/copilot-instructions.md` against the tree with dokimi (manifest `.github/dokimi/repo.yaml`); a failed claim, including a backticked name that no tracked file has, fails the job, an unresolved one goes only to the job summary
 
 ## Distribution
 - **Conda:** `conda-forge` and `https://software.repos.intel.com/python/conda`

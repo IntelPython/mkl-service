@@ -1,5 +1,10 @@
 # Names the agent guidance uses that live outside this repository. dokimi's repo scan
 # lists each one it cannot find as unresolved_ignored, with the reason, and never fails on it.
+
+# A backticked name that no tracked non-doc file has (a renamed function or module) is a failed
+# claim, not an unresolved one; a name from outside this repository needs an [[ignore]] entry.
+identifiers = "fail"
+
 [[ignore]]
 kind = "identifier"
 pattern = "mkl_umath"
