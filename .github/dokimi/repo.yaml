@@ -3,6 +3,11 @@
 schema: repo_manifest.v1
 id: mkl-service
 source: {url: https://github.com/IntelPython/mkl-service}
+# pytest is listed by hand: dokimi turns its adapter on only for a pytest.ini, tox.ini, conftest.py,
+# [tool.pytest] or [tool:pytest], and this repository runs pytest with its defaults, so the pytest
+# commands in the guidance went unchecked (intel/dokimi#1744). build_systems replaces detection,
+# so pre-commit, which dokimi detects here, is listed too.
+build_systems: [pytest, pre-commit]
 guidance:
   # Every instruction file a coding agent loads, after dokimi's list per agent
   # (dokimi/repos/environment/instructions.py): AGENTS.md, CLAUDE.md, GEMINI.md, skills, Claude
