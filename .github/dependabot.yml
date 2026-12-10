@@ -12,6 +12,10 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+    # dokimi is pinned to a main commit, not a release; the pin is bumped by hand in
+    # agent-guidance.yml (a reusable workflow is named by its path)
+    ignore:
+      - dependency-name: "intel/dokimi/*"
 
   - package-ecosystem: "pre-commit"
     directory: "/"

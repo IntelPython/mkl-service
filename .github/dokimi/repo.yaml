@@ -1,0 +1,18 @@
+# Agent guidance files that dokimi (https://github.com/intel/dokimi) checks in CI,
+# see .github/workflows/agent-guidance.yml.
+schema: repo_manifest.v1
+id: mkl-service
+source: {url: https://github.com/IntelPython/mkl-service}
+# No build_systems: dokimi detects pytest from the tracked test_*.py files and pre-commit from
+# .pre-commit-config.yaml, so the pytest commands in the guidance are checked too.
+guidance:
+  # Every instruction file dokimi knows a coding agent to load, the ones `dokimi repo inspect`
+  # lists: AGENTS.md, CLAUDE.md, GEMINI.md, skills, Claude Code and Cursor rules, and Copilot's
+  # files under .github. A kind of file the tree does not have adds no warning.
+  instructions: all
+
+  # The docs the instruction files point to for setup, build, test and CI steps. dokimi checks
+  # their claims too (also_scan) without counting them as instruction files, and a missing
+  # one makes the scan incomplete, which fails the job.
+  also_scan:
+    - ci/README.md
