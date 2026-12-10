@@ -36,7 +36,10 @@ the build, < its next major. It also cuts the RPATH and
 RUNPATH of each ELF file in a wheel to their $ORIGIN entries, dropping absolute
 ones such as the isolated build environment's lib directory, which meson-python
 keeps, and refuses a file that would have none left, or that is not linked
-with full RELRO.
+with full RELRO. With [tool.gh-ci] abi3 = "3.N", the 3.N build makes the one
+abi3 wheel of the regular versions from 3.N on, which [tool.cibuildwheel] must
+switch on for it; build.py refuses to build those other versions, and refuses a
+wheel tagged otherwise than the build declares, abi3 or version-specific.
 """
 
 import argparse
@@ -136,6 +139,19 @@ def cibuildwheel_identifier(python: matrix.Python) -> str:
         )
     minor, threaded = matrix.version_key(python.version)
     return f'cp3{minor}{"t" if threaded else ""}-{tag}'
+
+
+def check_wheel_tag(wheel: Path, python: matrix.Python) -> None:
+    """Refuses a wheel whose tag is not the one the build declares."""
+    minor, threaded = matrix.version_key(python.version)
+    interpreter, abi = wheel.name.removesuffix(".whl").split("-")[-3:-1]
+    expected = "abi3" if python.abi3 else f'cp3{minor}{"t" if threaded else ""}'
+    if (interpreter, abi) != (f"cp3{minor}", expected):
+        raise BuildError(
+            f"{wheel.name} is tagged {interpreter}-{abi}, not cp3{minor}-"
+            f"{expected}: [tool.gh-ci] abi3 and the build settings in "
+            "[tool.cibuildwheel] disagree"
+        )
 
 
 def wheel_settings() -> tuple[list[str], dict[str, str]]:
@@ -523,6 +539,11 @@ def main(argv: list[str] | None = None) -> int:
             f'declared: {", ".join(declared)}'
         )
     python = declared[args.python]
+    if python.build != python.version:
+        raise BuildError(
+            f"Python {python.version} gets the abi3 wheel built with "
+            f"{python.build}; build that one"
+        )
     print(
         f"build: {system} from {selector.relative_to(ROOT)} "
         f"for Python {python.version} ({python.spec})",
@@ -547,6 +568,7 @@ def main(argv: list[str] | None = None) -> int:
         if system == "wheel":
             requires = requires + pinned(pins, build_versions(log))
             for wheel in sorted(Path(scratch).rglob("*.whl")):
+                check_wheel_tag(wheel, python)
                 for dropped in rewrite_wheel(wheel, requires):
                     print(f"build: dropped {dropped}")
         built = collect(Path(scratch), output)

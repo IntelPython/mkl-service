@@ -92,6 +92,7 @@ mkl.get_version_string()             # MKL version info
 - RTLD_GLOBAL preloading is required on Linux (handled by `RTLD_for_MKL` context manager)
 - MKL must be available at runtime (conda: mkl, pip: relies on system MKL)
 - Do **not** add `mkl` to `[project].dependencies` in `pyproject.toml` (its PyPI wheel lacks `.dist-info`, which breaks `pip check`).
+- **abi3 wheels:** the regular (GIL-enabled) wheels from the `[tool.gh-ci]` `abi3` version of `pyproject.toml` on are one abi3 wheel, built with that version against the Limited API version `limited_api` in `meson.build` names. `meson.build` defaults `python.allow_limited_api` to `false`, and only the `[[tool.cibuildwheel.overrides]]` of that wheel turn it on, so every other build stays version-specific: the conda packages, sdist and editable installs, the older wheels and the free-threaded ones, which need the abi3t stable ABI that Cython does not support yet. The three settings must name the same version; `ci/build.py` refuses a wheel whose tag disagrees with `[tool.gh-ci]`. Don't lower the Limited API version, see `mkl/AGENTS.md`.
 - Threading functions affect NumPy, SciPy, and other MKL-backed libraries
 
 ## Directory map

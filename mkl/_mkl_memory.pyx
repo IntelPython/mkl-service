@@ -58,7 +58,19 @@ cdef extern from *:
     // Check whether a MKLMemory object may be safely reallocated
     // Mirrors NumPy's PyArray_Resize_int logic
     static int _MKLMemory_MayBeShared(PyObject *op) {
-    #if PY_VERSION_HEX >= 0x030e00b0
+    #if defined(Py_LIMITED_API) && !defined(Py_GIL_DISABLED)
+        // abi3: one build runs on both sides of 3.14, so the version is read
+        // at run time. On a GIL build, PyUnstable_Object_IsUniquelyReferenced,
+        // which the Limited API lacks, is Py_REFCNT(op) == 1.
+        if (Py_Version >= 0x030e00b0) {
+            Py_ssize_t refcnt = Py_REFCNT(op);
+            if (refcnt == 1) {
+                return 0; // not shared
+            }
+            return (refcnt == 2) ? 1 : 2;
+        }
+        return (Py_REFCNT(op) > 2) ? 2 : 0;
+    #elif PY_VERSION_HEX >= 0x030e00b0
         if (PyUnstable_Object_IsUniquelyReferenced(op)) {
             return 0; // not shared
         }

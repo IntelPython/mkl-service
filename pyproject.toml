@@ -85,6 +85,16 @@ environment = { CFLAGS = "-fstack-protector-strong", CPPFLAGS = "-D_FORTIFY_SOUR
 # Tagged as the mkl wheel is, as auditwheel doesn't check the excluded library
 repair-wheel-command = "auditwheel repair --plat manylinux_2_28_x86_64 --only-plat --exclude 'libmkl_rt.so.*' -w {dest_dir} {wheel}"
 
+# The cp312 wheel is the abi3 one, see [tool.gh-ci] abi3; the others stay
+# version-specific, as meson.build defaults to
+[[tool.cibuildwheel.overrides]]
+config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
+select = "cp312-manylinux*"
+
+[[tool.cibuildwheel.overrides]]
+config-settings = { setup-args = ["--vsenv", "-Dpython.allow_limited_api=true"] }
+select = "cp312-win*"
+
 [tool.cibuildwheel.windows]
 # MSVC, as python.org builds CPython with, not the runner's MinGW
 config-settings = { setup-args = "--vsenv" }
@@ -92,6 +102,9 @@ config-settings = { setup-args = "--vsenv" }
 repair-wheel-command = "delvewheel repair --no-dll mkl_rt.*.dll -w {dest_dir} {wheel}"
 
 [tool.gh-ci]
+# The regular (GIL) wheels from this version on are one abi3 wheel, built with
+# it; meson.build's limited_api and the cp312 overrides above match it
+abi3 = "3.12"
 # What the wheels need at run time, which conda packages get from the recipe:
 # mkl >= the mkl-devel version the build used, < its next major
 pin-compatible = { mkl = "mkl-devel" }
@@ -99,3 +112,8 @@ pin-compatible = { mkl = "mkl-devel" }
 [tool.isort]
 line_length = 80
 profile = "black"
+
+[tool.meson-python]
+# Tags a build with -Dpython.allow_limited_api=true abi3; any other build
+# keeps its version-specific tag
+limited-api = true

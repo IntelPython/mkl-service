@@ -10,6 +10,9 @@
 #define _GNU_SOURCE      1
 #include <dlfcn.h>
 #include <pthread.h>
+/* Python.h leaves these out under the Limited API 3.11+ */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #undef _GNU_SOURCE
 #endif
