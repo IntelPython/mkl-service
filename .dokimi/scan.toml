@@ -29,8 +29,3 @@ reason = "NumPy C API"
 kind = "identifier"
 pattern = "array_tobytes"
 reason = "NumPy internal C function, named from an ASan report"
-
-[[ignore]]
-kind = "identifier"
-pattern = "ImportError"
-reason = "Python builtin exception"
