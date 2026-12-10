@@ -10,10 +10,18 @@ project(
     default_options: [
         'c_std=c11',
         'buildtype=release',
+        # Version-specific extensions unless a build asks for abi3 with
+        # -Dpython.allow_limited_api=true, as pyproject.toml's cp312 wheel does
+        'python.allow_limited_api=false',
     ]
 )
 
 py = import('python').find_installation(pure: false)
+
+# The Limited API version of the abi3 wheel, the [tool.gh-ci] abi3 version of
+# pyproject.toml; not lower: before 3.12, Cython's method calls hold an extra
+# reference that MKLMemory.realloc's reference check counts
+limited_api = '3.12'
 
 c_args = ['-DNDEBUG']
 cmake_mkl_interface = 'lp64'
@@ -79,6 +87,7 @@ py.extension_module(
     c_args: c_args + ['-DUSING_MKL_RT'],
     link_args: rpath_link_args,
     install: true,
+    limited_api: limited_api,
     subdir: 'mkl'
 )
 
@@ -90,6 +99,7 @@ py.extension_module(
     c_args: c_args,
     link_args: rpath_link_args,
     install: true,
+    limited_api: limited_api,
     subdir: 'mkl'
 )
 
@@ -100,6 +110,7 @@ py.extension_module(
     c_args: c_args + atomics_args,
     link_args: rpath_link_args,
     install: true,
+    limited_api: limited_api,
     subdir: 'mkl'
 )
 
