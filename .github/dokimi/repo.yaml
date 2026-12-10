@@ -3,19 +3,13 @@
 schema: repo_manifest.v1
 id: mkl-service
 source: {url: https://github.com/IntelPython/mkl-service}
-# pytest is listed by hand: dokimi turns its adapter on only for a pytest.ini, tox.ini, conftest.py,
-# [tool.pytest] or [tool:pytest], and this repository runs pytest with its defaults, so the pytest
-# commands in the guidance went unchecked (intel/dokimi#1744). build_systems replaces detection,
-# so pre-commit, which dokimi detects here, is listed too.
-build_systems: [pytest, pre-commit]
+# No build_systems: dokimi detects pytest from the tracked test_*.py files and pre-commit from
+# .pre-commit-config.yaml, so the pytest commands in the guidance are checked too.
 guidance:
-  # Every instruction file a coding agent loads, after dokimi's list per agent
-  # (dokimi/repos/environment/instructions.py): AGENTS.md, CLAUDE.md, GEMINI.md, skills, Claude
-  # Code and Cursor rules, and Copilot's files under .github. It is one {a,b} brace, which matches
-  # when any alternative does, so the kinds of files the tree does not have add no "glob matches
-  # no file" warning to every run.
-  globs:
-    - "{**/AGENTS.md,**/AGENTS.override.md,**/CLAUDE.md,**/GEMINI.md,**/SKILL.md,skills/**/*.md,.claude/rules/**/*.md,.claude/skills/**/*.md,.cursor/rules/**/*.mdc,.github/copilot-instructions.md,.github/instructions/**/*.md,.github/agents/**/*.agent.md}"
+  # Every instruction file dokimi knows a coding agent to load, the ones `dokimi repo inspect`
+  # lists: AGENTS.md, CLAUDE.md, GEMINI.md, skills, Claude Code and Cursor rules, and Copilot's
+  # files under .github. A kind of file the tree does not have adds no warning.
+  instructions: all
 
   # The docs the instruction files point to for setup, build, test and CI steps. dokimi checks
   # their claims too (also_scan) without counting them as instruction files, and a missing
