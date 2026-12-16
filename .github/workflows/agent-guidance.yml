@@ -4,7 +4,8 @@ name: Check agent guidance (dokimi)
 # files and .github/copilot-instructions.md today), and in the docs .github/dokimi/repo.yaml
 # lists to scan as well, against the tree, with no model and no secrets.
 # `repo validate` fails the job on a broken manifest, and `repo scan` fails it on a failed
-# claim; the scan report, unresolved claims included, goes to the job summary.
+# claim (on a pull request, one its base does not fail); the scan report, unresolved claims
+# included, goes to the job summary.
 
 on:
   push:
@@ -34,3 +35,8 @@ jobs:
       # A failed claim (a path, command or backticked name the tree does not have) fails the job; an
       # unresolved claim is only reported
       scan-fail-on: fail
+      # On a pull request, the scan of its base is the baseline: the job fails only on a failed
+      # claim the base does not fail too, and on a claim that resolved at the base and no longer
+      # resolves (a path under a renamed directory, a bare name whose file is gone). A push to
+      # master is scanned with no baseline, so it fails on every failed claim
+      scan-baseline: base
