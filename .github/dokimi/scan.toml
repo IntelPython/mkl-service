@@ -3,7 +3,10 @@
 # The scan reads this file from .github/dokimi/, next to the manifest, before .dokimi/.
 
 # A backticked name that no tracked non-doc file has (a renamed function or module) is a failed
-# claim, not an unresolved one; a name from outside this repository needs an [[ignore]] entry.
+# claim, not an unresolved one; a name from outside this repository needs an [[ignore]] entry,
+# unless it starts with a dependency pyproject.toml declares (`pytest.importorskip`): such a
+# path or dotted name is a name of that package and is ignored with no entry per name.
+dependencies = "ignore"
 identifiers = "fail"
 
 [[ignore]]
