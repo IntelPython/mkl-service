@@ -1,0 +1,42 @@
+name: Check agent guidance (dokimi)
+
+# Checks the commands, paths and targets named in every agent instruction file (the AGENTS.md
+# files and .github/copilot-instructions.md today), and in the docs .github/dokimi/repo.yaml
+# lists to scan as well, against the tree, with no model and no secrets.
+# `repo validate` fails the job on a broken manifest, and `repo scan` fails it on a failed
+# claim (on a pull request, one its base does not fail); the scan report, unresolved claims
+# included, goes to the job summary.
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  dokimi:
+    name: dokimi
+
+    permissions:
+      contents: read # needed to clone the repo
+
+    # The only dokimi pin: with no `dokimi-ref`, the workflow installs the dokimi of its own
+    # commit. Bump it by hand (Dependabot skips dokimi)
+    uses: intel/dokimi/.github/workflows/repo-eval.yml@9e17b6252964e36b68a3eacb749db3d144a33df8 # main, 2026-12-16
+    with:
+      manifest: .github/dokimi/repo.yaml
+      # A failed claim (a path, command or backticked name the tree does not have) fails the job; an
+      # unresolved claim is only reported
+      scan-fail-on: fail
+      # On a pull request, the scan of its base is the baseline: the job fails only on a failed
+      # claim the base does not fail too, and on a claim that resolved at the base and no longer
+      # resolves (a path under a renamed directory, a bare name whose file is gone). A push to
+      # master is scanned with no baseline, so it fails on every failed claim
+      scan-baseline: base
