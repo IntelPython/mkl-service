@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [dev] (MM/DD/YYYY)
 
 ### Added
+* The regular (GIL-enabled) wheels for Python 3.12 and newer are now a single `cp312-abi3` wheel, built against the Python Limited API 3.12; the Python 3.11 and free-threaded wheels stay version-specific, as do the conda packages and builds from source [gh-279](https://github.com/IntelPython/mkl-service/pull/279)
 
 ### Changed
 * `pyproject.toml` declares `LICENSE.txt` in `license-files`, and the minimum `meson-python` is now 0.18.0, the first version that supports `license-files` [gh-276](https://github.com/IntelPython/mkl-service/pull/276)

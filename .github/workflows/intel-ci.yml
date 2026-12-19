@@ -23,6 +23,7 @@ jobs:
     outputs:
       matrix: ${{ steps.declared.outputs.matrix }}
       wheel: ${{ steps.declared.outputs.wheel }}
+      wheel_builds: ${{ steps.declared.outputs.wheel_builds }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,6 +40,7 @@ jobs:
         run: |
           python ci/matrix.py --event "$EVENT" --github-output matrix
           python ci/matrix.py --system wheel --event "$EVENT" --github-output wheel
+          python ci/matrix.py --system wheel --event "$EVENT" --builds --github-output wheel_builds
 
   # macOS runs on Intel runners, as MKL has no Apple silicon build.
   build:
@@ -118,6 +120,7 @@ jobs:
           python ci/hooks.py --python "$PYTHON_VERSION" --artifacts "$RUNNER_TEMP/artifacts"
           --work "$RUNNER_TEMP/hooks" --event "$EVENT" --commit "$COMMIT"
 
+  # The abi3 wheel is built once, with the oldest version it covers.
   build-wheel:
     name: ${{ matrix.name }} Wheels Python ${{ matrix.python }}
     needs: matrix
@@ -125,7 +128,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.matrix.outputs.wheel) }}
+      matrix: ${{ fromJSON(needs.matrix.outputs.wheel_builds) }}
     defaults:
       run:
         shell: bash
@@ -169,9 +172,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # The wheel of the build this version gets, the abi3 one from its version on
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: mkl-service ${{ matrix.name }} Wheels Python ${{ matrix.python }}
+          name: mkl-service ${{ matrix.name }} Wheels Python ${{ matrix.build }}
           path: ${{ runner.temp }}/artifacts
 
       - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0

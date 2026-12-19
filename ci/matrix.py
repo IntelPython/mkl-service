@@ -15,6 +15,8 @@ once, where the build reads it, and the GitHub Actions matrix follows it:
   wheel, selected by pyproject.toml
     Python versions  the Programming Language :: Python :: 3.N classifiers;
                      any Free Threading classifier adds 3.Nt for each from 3.14
+    abi3 wheel       [tool.gh-ci] abi3 = "3.N": the regular versions from 3.N
+                     on are one abi3 wheel, built with 3.N
     platforms        the Operating System :: classifiers
 
 A recipe builds on every platform in PLATFORMS, Linux, Windows and macOS on
@@ -33,15 +35,20 @@ pixi.toml, is one more reader in READERS and PLATFORM_READERS and, if it is a
 new build system, one more entry in SYSTEMS.
 
 Usage:
-  python ci/matrix.py [--system SYSTEM] [--event EVENT] [--github-output NAME]
+  python ci/matrix.py [--system SYSTEM] [--event EVENT] [--builds]
+                      [--github-output NAME]
 
-Prints the build matrix as JSON for strategy.matrix: {"include": [{"platform":
-"linux", "name": "Linux", "python": "3.14"}, ...]}, every platform with every
-Python version. Only a tag builds them all: for --event pr or push only the
-oldest and the newest regular versions and the newest free-threaded one are
-listed. --github-output also writes NAME=<matrix> to $GITHUB_OUTPUT, for later
-jobs. Standard library only; reading pyproject.toml needs Python 3.11 or newer
-for tomllib.
+Prints the test matrix as JSON for strategy.matrix: {"include": [{"platform":
+"linux", "name": "Linux", "python": "3.14", "build": "3.14"}, ...]}, every
+platform with every Python version, and in build the version whose build makes
+the package it tests: the version itself, or for a version an abi3 wheel covers,
+the version that wheel is built with. --builds prints the builds instead, one
+row per platform and build, its version in python. Only a tag builds and tests
+them all: for --event pr or push only the oldest and the newest regular builds
+and the newest free-threaded one are built, each tested with the oldest and the
+newest version it covers. --github-output also writes NAME=<matrix> to
+$GITHUB_OUTPUT, for later jobs. Standard library only; reading pyproject.toml
+needs Python 3.11 or newer for tomllib.
 """
 
 import argparse
@@ -158,6 +165,7 @@ CLASSIFIED_FREE_THREADED_MINOR = 14
 # 3.14.* *_cp314t; from 3.13 it must be cp3N or cp3Nt.
 CONDA_SPEC_RE = re.compile(r"3\.(\d+)\.\*\s+\*_(?:cpython|cp3(\d+)(t?))")
 CLASSIFIER_RE = re.compile(r"Programming Language :: Python :: 3\.(\d+)")
+ABI3_RE = re.compile(r"3\.(\d+)")
 FREE_THREADING_CLASSIFIER = "Programming Language :: Python :: Free Threading"
 LOWER_BOUND_RE = re.compile(r">=\s*3\.(\d+)")
 
@@ -175,6 +183,8 @@ class Python:
 
     version: str  # as artifact names spell it: 3.14 or 3.14t
     spec: str  # as the build system spells it, passed back to it unchanged
+    build: str  # the version whose build makes its package, maybe its own
+    abi3: bool = False  # whether that package is an abi3 wheel
 
 
 def version_key(version: str) -> tuple[int, bool]:
@@ -290,22 +300,44 @@ def from_conda_variants(path: Path) -> list[Python]:
                 f"{where}: {spec!r} is not a CPython variant such as "
                 '"3.12.* *_cpython", "3.13.* *_cp313" or "3.14.* *_cp314t"'
             )
-        pythons.append(
-            Python(checked(int(match[1]), bool(match[3]), where), spec)
-        )
+        version = checked(int(match[1]), bool(match[3]), where)
+        pythons.append(Python(version, spec, version))
     return pythons
+
+
+def abi3_minor(tool: dict, minors: list[int]) -> int | None:
+    """
+    The minor version [tool.gh-ci] abi3 builds the abi3 wheel with; None when
+    every wheel is version-specific.
+    """
+    value = tool.get("abi3")
+    if value is None:
+        return None
+    match = ABI3_RE.fullmatch(value) if isinstance(value, str) else None
+    if not match:
+        raise DeclarationError(
+            f'pyproject.toml: [tool.gh-ci] abi3 must be a version such as "3.12"'
+            f", not {value!r}"
+        )
+    if int(match[1]) not in minors:
+        raise DeclarationError(
+            f"pyproject.toml: [tool.gh-ci] abi3 {value} is not a classified "
+            "Python version, so no wheel would be built with it"
+        )
+    return int(match[1])
 
 
 def from_pyproject(path: Path) -> list[Python]:
     """
     The 3.N classifiers in pyproject.toml, plus 3.Nt from 3.14 if free-threading
-    is declared.
+    is declared; [tool.gh-ci] abi3 names the build of the versions it covers.
     """
     if TOMLLIB is None:
         raise DeclarationError(
             "reading pyproject.toml needs Python 3.11 or newer"
         )
-    project = TOMLLIB.loads(path.read_text(encoding="utf-8")).get("project", {})
+    document = TOMLLIB.loads(path.read_text(encoding="utf-8"))
+    project = document.get("project", {})
     classifiers = project.get("classifiers", [])
     minors = sorted(
         {
@@ -329,13 +361,21 @@ def from_pyproject(path: Path) -> list[Python]:
         classifier.startswith(FREE_THREADING_CLASSIFIER)
         for classifier in classifiers
     )
-    versions = [checked(minor, False, "pyproject.toml") for minor in minors]
-    versions += [
-        f"3.{minor}t"
+    abi3 = abi3_minor(document.get("tool", {}).get("gh-ci", {}), minors)
+    pythons = []
+    for minor in minors:
+        version = checked(minor, False, "pyproject.toml")
+        covered = abi3 is not None and minor >= abi3
+        build = f"3.{abi3}" if covered else version
+        pythons.append(Python(version, version, build, covered))
+    # Free-threaded builds have no stable ABI before abi3t, which
+    # [tool.gh-ci] abi3 does not cover
+    pythons += [
+        Python(f"3.{minor}t", f"3.{minor}t", f"3.{minor}t")
         for minor in minors
         if threaded and minor >= CLASSIFIED_FREE_THREADED_MINOR
     ]
-    return [Python(version, version) for version in versions]
+    return pythons
 
 
 def skips_platform(expression: str, platform: str, system: str) -> bool | None:
@@ -594,21 +634,34 @@ def declared_platforms(system: str, selector: Path) -> list[str]:
 
 def for_event(pythons: list[Python], event: str) -> list[Python]:
     """
-    All of them for a tag; for a pull request or a push the oldest and newest
-    regular ones and the newest free-threaded one.
+    All of them for a tag; for a pull request or a push those of the oldest and
+    newest regular builds and the newest free-threaded one, the oldest and the
+    newest each build covers.
     """
     if event not in SUBSET_EVENTS:
         return pythons
-    regular = [python for python in pythons if not python.version.endswith("t")]
-    threaded = [python for python in pythons if python.version.endswith("t")]
-    regular = regular or pythons
-    return list(dict.fromkeys(regular[:1] + regular[-1:] + threaded[-1:]))
+    builds = list(dict.fromkeys(python.build for python in pythons))
+    regular = [build for build in builds if not build.endswith("t")]
+    threaded = [build for build in builds if build.endswith("t")]
+    regular = regular or builds
+    chosen = set(regular[:1] + regular[-1:] + threaded[-1:])
+    kept = []
+    for build in builds:
+        if build in chosen:
+            covered = [python for python in pythons if python.build == build]
+            kept += covered[:1] + covered[-1:]
+    return sorted(
+        dict.fromkeys(kept), key=lambda python: version_key(python.version)
+    )
 
 
-def build_matrix(system: str, selector: Path, event: str) -> dict:
+def build_matrix(
+    system: str, selector: Path, event: str, builds: bool = False
+) -> dict:
     """
     Every declared platform Actions can build on, with every Python version the
-    event builds.
+    event tests and the build each one tests, or with builds, every build the
+    event runs.
     """
     pythons = for_event(declared(system, selector), event)
     platforms = declared_platforms(system, selector)
@@ -629,12 +682,21 @@ def build_matrix(system: str, selector: Path, event: str) -> dict:
             "the build files declare only platforms there are no runners "
             "for yet: " + ", ".join(waiting)
         )
+    if builds:
+        return {
+            "include": [
+                {"platform": platform, "name": PLATFORMS[platform], "python": v}
+                for platform in built
+                for v in dict.fromkeys(python.build for python in pythons)
+            ]
+        }
     return {
         "include": [
             {
                 "platform": platform,
                 "name": PLATFORMS[platform],
                 "python": python.version,
+                "build": python.build,
             }
             for platform in built
             for python in pythons
@@ -658,6 +720,11 @@ def main(argv: list[str] | None = None) -> int:
         help="what the build is for; only a tag builds every version",
     )
     parser.add_argument(
+        "--builds",
+        action="store_true",
+        help="list the builds, not the tests and the build each one tests",
+    )
+    parser.add_argument(
         "--github-output",
         default="",
         metavar="NAME",
@@ -674,12 +741,19 @@ def main(argv: list[str] | None = None) -> int:
                 "--github-output needs $GITHUB_OUTPUT, which Actions sets"
             )
     system, selector = detect(ROOT, args.system)
-    matrix = build_matrix(system, selector, args.event)
+    matrix = build_matrix(system, selector, args.event, args.builds)
     cells = ", ".join(
-        f'{cell["name"]} {cell["python"]}' for cell in matrix["include"]
+        f'{cell["name"]} {cell["python"]}'
+        + (
+            f' ({cell["build"]} build)'
+            if cell.get("build", cell["python"]) != cell["python"]
+            else ""
+        )
+        for cell in matrix["include"]
     )
     print(
-        f"matrix: {system} from {selector.relative_to(ROOT)}: {cells}",
+        f"matrix: {system} {'builds' if args.builds else 'tests'} from "
+        f"{selector.relative_to(ROOT)}: {cells}",
         file=sys.stderr,
     )
     text = json.dumps(matrix)
