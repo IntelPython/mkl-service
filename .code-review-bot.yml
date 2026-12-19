@@ -1,0 +1,134 @@
+# .code-review-bot.yml for IntelPython/mkl-service
+# Repo-wide rules, severities and "do not report" live in REVIEW.md; this file holds the
+# per-file rules. The root AGENTS.md reaches every review and is not restated. Folder
+# AGENTS.md files are not sent, so the rules below restate the parts of them that matter.
+
+reviews:
+  enabled: true
+  automatic: true
+  drafts: false
+  base_branches:
+    - '^master$'                # default branch
+    - '^maintenance/'           # release branches, e.g. maintenance/2.9.x (backports land here)
+  profile: chill
+
+scope:
+  exclude: []                   # the tree has no generated, vendored or lock files
+
+guidance:
+  path_instructions:
+    - path: 'mkl/_mkl_memory.pyx'
+      instructions: |
+        realloc validates its arguments first, then refuses while a buffer is exported,
+        while another thread resizes, and (refcheck=True) while shared, with no `with nogil`
+        between those checks and the pointer store. __getbuffer__ claims exported_buffers
+        before the fill and gives it back if the fill raises. Reading another MKLMemory's
+        block claims a buffer on it first, in try/finally, as the copy constructor does. The
+        reference check stays keyed on PY_VERSION_HEX, not Py_GIL_DISABLED. Every refusal
+        leaves pointer, size, alignment and content unchanged. Alignment must be a power of
+        two; num*elem_size overflow and unknown keywords raise. __reduce__ rebuilds
+        type(self); _mkl_memory_from_bytes refuses a class that is not an MKLMemory
+        subclass. An intended change to one of these invariants updates mkl/AGENTS.md in
+        the same PR.
+    - path: 'mkl/_*mkl_service.p*'
+      instructions: |
+        In mkl/_mkl_service.pxd and mkl/_py_mkl_service.pyx: an MKL constant added to or
+        removed from the plain `cdef extern from "mkl.h"` block breaks builds on older MKL
+        (2.7.0 did). It belongs in the `#ifndef` shim with -1 (removed) or -2 (new), and
+        _py_mkl_service.pyx registers it only when it is not the sentinel, as
+        `if mkl.MKL_CBWR_AVX10 != -2:` does for "avx10". The MKL_INT typedefs in the
+        .pxd are placeholders that mkl.h resolves (the ilp64 build option makes MKL_INT
+        64-bit): flag new code that assumes a fixed MKL_INT width. A set/get pair
+        (cbwr_set/cbwr_get, vml_set_mode/vml_get_mode) must keep round-tripping its values.
+    - path: 'mkl/_mklinitmodule.c'
+      instructions: |
+        On Linux, _preload_threading_layer only fills in an unset MKL_THREADING_LAYER: INTEL
+        if libiomp5 is loaded, GNU if another OpenMP is, else INTEL with libiomp5 preloaded.
+        INTEL with a foreign OpenMP exits unless MKL_SERVICE_FORCE_INTEL is set.
+    - path: 'mkl/__init__.py'
+      instructions: |
+        Every public name is imported explicitly and listed in __all__; no star imports.
+        RTLD_for_MKL and _init_helper are deleted from the namespace after use, and
+        RTLD_for_MKL imports sys and ctypes inside its methods. _mklinit is imported inside
+        `with RTLD_for_MKL():` before the Cython modules.
+    - path: 'mkl/_init_helper.py'
+      instructions: |
+        This adds Library\bin to the DLL search path only in a Windows venv (pyvenv.cfg
+        present); it must stay a no-op on conda and on non-Windows.
+    - path: 'mkl/tests/*.py'
+      instructions: |
+        Flag a test that passes when the behaviour is absent: realloc tests where every call
+        may be refused, concurrency tests that count no successful resizes, copies checked
+        by content without `_pointer` differing, error checks whose regex matches several
+        messages. numpy is not a test dependency: use pytest.importorskip("numpy") inside
+        the test, never a module-level import. A test must not resize an allocation other
+        threads can reach: park readers on a threading.Barrier. In test_mkl_service.py the
+        get_version tests stay last, because get_version fixes MKL's ISA/CNR mode. A path
+        reachable only on free-threaded builds (realloc holds the GIL otherwise) says so; a
+        3.14+-only path uses a sys.version_info skipif.
+    - path: 'meson.*'
+      instructions: |
+        In meson.build: test files are installed by name in the mkl/tests
+        py.install_sources list, so a new test module must be added there and no
+        non-Python file (AGENTS.md) may be. One -Wl,-rpath per path (a colon-joined rpath
+        broke macOS). MSVC /experimental:c11atomics stays scoped to the _mkl_memory target.
+        The ilp64 option must switch both -DMKL_ILP64 and the CMake MKL_INTERFACE together.
+    - path: 'pyproject.toml'
+      instructions: |
+        mkl-devel in [build-system].requires stays unpinned: [tool.gh-ci] pin-compatible
+        derives the wheels' run-time mkl requirement from the mkl-devel the build used.
+        Keep -fstack-protector-strong and -D_FORTIFY_SOURCE=2 in the
+        [tool.cibuildwheel.linux] environment: ci/build.py checks RELRO and RUNPATH but not
+        these.
+    - path: 'conda-recipe/*'
+      instructions: |
+        Flag a requirement added to or dropped from conda-recipe/meta.yaml that the PR
+        does not explain.
+        The meta.yaml test section keeps `pip check` and `pytest -vv --pyargs mkl`;
+        test-only deps go in both its test: requires and ci/config.yml.
+        conda-recipe/build.sh keeps `bash -ex`.
+    - path: '.github/workflows/*'
+      instructions: |
+        In coverity.yml the submit step runs only on refs/heads/master. build_pip.yml,
+        build-with-clang.yml and build-with-standard-clang.yml keep their own Python
+        matrix: a Python version or free-threaded build added to the recipe's python: list
+        should be added there too.
+    - path: 'ci/*'
+      instructions: |
+        ci/ scripts use the Python standard library plus the tools named in their
+        docstring. Selector and skip parsing in ci/matrix.py must agree with conda-build's
+        semantics; report only with a concrete recipe line that parses differently. The
+        artifact names in ci/config.yml match those intel-ci.yml uploads and downloads.
+        The wheel test leg in ci/hooks.py runs in a `python -m venv` environment so that
+        mkl/_init_helper.py is exercised on Windows.
+    - path: '**/AGENTS.md'
+      instructions: |
+        Every path, workflow, file and command the edited AGENTS.md text names must exist
+        in this PR's tree. Feedstock pins (compiler versions, mkl_devel) and the conda
+        Python list are not restated: point to conda-recipe/conda_build_config.yaml or
+        the pyproject.toml classifiers.
+
+conversation:
+  ask: true
+  learnings: true
+
+approval:
+  # INACTIVE. A conservative policy, ready if the owners turn bot approval on.
+  enabled: false
+  classes: [docs]
+  max_changed_lines: 200
+  never_paths:
+    - '.github/*'
+    - 'ci/*'
+    - 'conda-recipe/*'
+    - 'mkl/*'
+    - 'meson.build'
+    - 'meson.options'
+    - 'pyproject.toml'
+    - '.pre-commit-config.yaml'
+    - '.clang-format'
+    - '.flake8'
+  skip_authors:
+    - 'dependabot[bot]'
+  outside_contributors: false
+  self_resolved_threads: false
