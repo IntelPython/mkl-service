@@ -11,7 +11,6 @@
 #include <dlfcn.h>
 #include <pthread.h>
 #include <string.h>
-#undef _GNU_SOURCE
 #endif
 
 #include "mkl.h"
