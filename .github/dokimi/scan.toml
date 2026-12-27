@@ -21,8 +21,8 @@ reason = "sibling package, IntelPython/mkl_random"
 
 [[ignore]]
 kind = "identifier"
-pattern = "PyBUF_*"
-reason = "CPython buffer request flags"
+pattern = "mkl_fft"
+reason = "sibling package, IntelPython/mkl_fft"
 
 [[ignore]]
 kind = "identifier"
