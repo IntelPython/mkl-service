@@ -44,7 +44,7 @@ repos:
     - tomli
 
 - repo: https://github.com/psf/black
-  rev: 26.10.1
+  rev: 26.12.0
   hooks:
   - id: black
     exclude: "_vendored/conv_template.py"
@@ -68,7 +68,7 @@ repos:
     args: ["--config=.flake8"]
     additional_dependencies:
       - flake8-docstrings==1.7.0
-      - flake8-bugbear==26.11.22
+      - flake8-bugbear==26.12.10
 
 - repo: https://github.com/pycqa/isort
   rev: 9.0.2
