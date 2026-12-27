@@ -1,6 +1,6 @@
 # AGENTS.md — conda-recipe/
 
-The conda recipe, built against `conda-forge` only and set up like `conda-forge/mkl-service-feedstock`.
+The conda recipe, built against `conda-forge` only and set up like [conda-forge/mkl-service-feedstock](https://github.com/conda-forge/mkl-service-feedstock).
 
 ## Files
 - **meta.yaml** — package metadata, dependencies, build requirements
