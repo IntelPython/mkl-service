@@ -16,3 +16,8 @@ guidance:
   # one makes the scan incomplete, which fails the job.
   also_scan:
     - ci/README.md
+
+  # The scan settings this repository expects dokimi to read. Without the file dokimi would scan
+  # with its defaults and pass a backticked name the tree lacks; with this key a deleted or moved
+  # file makes the scan incomplete, which fails the job.
+  scan_config: .github/dokimi/scan.toml
